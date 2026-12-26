@@ -8,6 +8,7 @@
     <artifactId>minecraft-labyclient-data</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
+    <description>Records a LabyConnect session, and plays it back to test games.</description>
 
     <!-- The recorder needs lib/: run scripts/fetch_labymod.py lib first. It comes before the replay, whose test plays its
          test's made-up session. -->
