@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "labyclient-recorder",
+  "version": "1.0.0",
+  "name": "LabyConnect recorder",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ing.prometheusreengineer.minecraft.labyclient.recorder.Recorder"]
+  }
+}
