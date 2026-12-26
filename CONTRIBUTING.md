@@ -10,6 +10,8 @@ Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/
 
 ## Code Contributions
 
+### Building and testing
+
 `python scripts/fetch_labymod.py lib` downloads LabyMod to compile against, then `mvn -B package` (Java 25) builds and
 tests three modules. `recorder`, a mod, and `redirect` run inside the game: they target Java 8, and Java 18 for the API
 `redirect` implements. `replay` is only run by our CI and targets Java 25. `PublishedTest` cuts down a made-up session with

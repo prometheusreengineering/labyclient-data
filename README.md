@@ -1,6 +1,6 @@
 # minecraft-labyclient-data
 
-Test data for [Prometheus' LabyMod patch](https://github.com/prometheusreengineering/minecraft-labyclient), kept up to
+Data for [Prometheus' LabyMod patch](https://github.com/prometheusreengineering/minecraft-labyclient), kept up to
 date by a job that runs several times a day.
 
 [![Record](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-labyclient-data/record.yml?branch=main&style=for-the-badge&label=Record)](https://github.com/prometheusreengineering/minecraft-labyclient-data/actions/workflows/record.yml)
@@ -52,6 +52,17 @@ variants LabyConnect lists.
 which is limited to deployment branch `main`, so the only code that runs next to the token is code merged to main:
 - `build.yml` runs a pull request's code, with no secrets and no game.
 - `record.yml` has no `pull_request` trigger, and the token reaches only its Verity step.
+
+## Locally
+
+```bash
+python scripts/fetch_labymod.py lib                      # LabyMod, to compile against
+mvn -B package
+java -jar verity-cli.jar account login                   # once, with the account to record with
+VERITY_CLI=/path/to/verity-cli.jar scripts/record.sh     # records published.jsonl
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md#replaying) explains how to play a recording back.
 
 ## Disclaimer
 
