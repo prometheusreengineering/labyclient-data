@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ing.prometheusreengineer.minecraft</groupId>
+    <artifactId>labyclient-recorder</artifactId>
+    <version>1.0.0</version>
+    <description>The mod that records a real LabyConnect session in LabyMod, for this repository's trusted job.</description>
+
+    <properties>
+        <!-- Java 8's language and bytecode, like everything that runs inside Minecraft. Not maven.compiler.release, which also
+             hides the classes Java 8 lacks: LabyMod, which needs Java 21, has records. -->
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <maven.compiler.testRelease>25</maven.compiler.testRelease>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- LabyMod has it in the game. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.11.0</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- LabyMod's own, never shipped: scripts/fetch_labymod.py downloads them into lib/. -->
+        <dependency>
+            <groupId>net.labymod</groupId>
+            <artifactId>labymod</artifactId>
+            <version>latest</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/labymod.mock.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-labyconnect</artifactId>
+            <version>latest</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/labylib-labyconnect.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-platform</artifactId>
+            <version>latest</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/labylib-platform.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labylib-core</artifactId>
+            <version>latest</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/labylib-core.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>net.laby</groupId>
+            <artifactId>labyconnect-protocol</artifactId>
+            <version>latest</version>
+            <scope>system</scope>
+            <systemPath>${project.basedir}/../lib/labyconnect-protocol.jar</systemPath>
+        </dependency>
+        <!-- What the protocol library is written with; LabyMod has it in the game. -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-codec-http</artifactId>
+            <version>4.1.115.Final</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-api</artifactId>
+            <version>2.24.1</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- The recorder's entry point; labyfabric has it in the game. -->
+        <dependency>
+            <groupId>net.fabricmc</groupId>
+            <artifactId>fabric-loader</artifactId>
+            <version>0.16.9</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.3</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <repositories>
+        <repository>
+            <id>fabric</id>
+            <url>https://maven.fabricmc.net/</url>
+        </repository>
+    </repositories>
+
+    <build>
+        <finalName>labyclient-recorder</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+            <!-- Its test's session, for the replay's test. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

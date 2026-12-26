@@ -80,7 +80,8 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           dir="$(mktemp -d)"
-          cp published.jsonl target/labyclient-replay.jar scripts/labymod_client.py "$dir"/
+          cp published.jsonl redirect/target/labyclient-redirect.jar replay/target/labyclient-replay.jar \
+            scripts/labymod_client.py "$dir"/
           jq -n --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg run "$RUN_URL" --arg commit "$(git rev-parse HEAD)" \
             --argjson version "$(head -1 published.jsonl | jq .version)" \
             '{recordedAt: $at, version: $version, run: $run, dataCommit: $commit}' > "$dir/manifest.json"
