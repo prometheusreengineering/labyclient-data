@@ -7,6 +7,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import net.fabricmc.api.ClientModInitializer;
 import net.laby.labyconnect.protocol.packet.Packet;
+import net.laby.labyconnect.protocol.packet.PacketRegistry;
+import net.laby.labyconnect.protocol.packet.server.connection.authentication.PacketServerAuthenticateResult;
+import net.laby.labyconnect.protocol.packet.server.handshake.PacketServerHandshakeComplete;
 import net.laby.labyconnect.protocol.packet.server.userdata.PacketServerUserDataSnapshot;
 import net.laby.labyconnect.protocol.packet.server.userdata.PacketServerUserDataUpdate;
 import net.laby.labyconnect.protocol.packet.server.useritem.PacketServerUserItems;
@@ -49,7 +52,8 @@ public final class Recorder implements ClientModInitializer {
 
     private void record(Path file) throws Exception {
         LabyConnect labyConnect = Laby.labyAPI().labyConnect();
-        for (int second = 0; labyConnect == null; second++) { // mods start before LabyMod has made it
+        // Mods start before LabyMod has made it, and LabyMod registers its packets just after.
+        for (int second = 0; labyConnect == null || !packetsRegistered(); second++) {
             if (second == TIMEOUT_SECONDS) {
                 throw new IllegalStateException("LabyMod never started LabyConnect");
             }
@@ -74,6 +78,17 @@ public final class Recorder implements ClientModInitializer {
         boolean hasProfile = profile.await(PROFILE_SECONDS, TimeUnit.SECONDS);
         published.write(file);
         log("recorded " + file.getFileName() + (hasProfile ? "" : ", without a profile"));
+    }
+
+    /** The two {@link Published} starts with. */
+    private static boolean packetsRegistered() {
+        try {
+            PacketRegistry.getIdentifierByPacket(PacketServerHandshakeComplete.class);
+            PacketRegistry.getIdentifierByPacket(PacketServerAuthenticateResult.class);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private interface Step {
