@@ -1,0 +1,20 @@
+{
+  "name": "labyclient-data-record",
+  "description": "Plain LabyMod (no Prometheus patch) signed in with the test account, with the recorder as its only mod. LabyMod signs in to LabyConnect and asks for everything itself; the recorder listens through the handlers LabyMod's own parts use, and writes published.jsonl into the game directory. Verity can't install LabyMod, so scripts/labymod_client.py downloads it into laby/ first. Nothing in the game reports to Verity, so the run passes after smokeSec.",
+  "targets": [
+    { "minecraft": "1.21.8", "loader": "fabric", "client": "laby/1.21.8-fabric.json" }
+  ],
+  "mods": [
+    { "path": "target/labyclient-replay-recorder.jar", "match": "always" }
+  ],
+  "files": [
+    { "from": "laby/game-fabric", "to": "." }
+  ],
+  "account": { "type": "msa" },
+  "jvm": {
+    "memoryMb": 3072,
+    "args": ["-Dlabyclient.record=published.jsonl"]
+  },
+  "display": { "mode": "headless" },
+  "test": { "startupTimeoutSec": 600, "timeoutSec": 900, "smokeSec": 180 }
+}
