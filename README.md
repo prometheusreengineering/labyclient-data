@@ -13,6 +13,7 @@ date by a job that runs several times a day.
   - `published.jsonl`: what LabyConnect, LabyMod's server, sent one session of the test account, stripped of the
     account's data;
   - `labyclient-replay.jar`, which plays it back as LabyConnect on loopback;
+  - `labyclient-redirect.jar`, which sends a game there from its class path;
   - `labymod_client.py`, which downloads LabyMod for a game without its launcher;
   - `manifest.json`: when it was recorded, and by which run.
 
@@ -23,13 +24,14 @@ date by a job that runs several times a day.
 
 `record.yml` runs every 6 hours, on main only (GitHub runs it less often):
 
-1. Download the latest LabyMod, build the recorder and `labyclient-replay`, and run their unit tests.
+1. Download the latest LabyMod, build the recorder, `labyclient-redirect` and `labyclient-replay`, and run their unit
+   tests.
 2. Start one game with [Verity](https://github.com/prometheusreengineering/verity): Fabric 1.21.8 with plain LabyMod (no
    Prometheus patch), signed in with the test account, and the recorder as its only mod.
 3. LabyMod signs in to the real LabyConnect and asks for the player's items. The recorder gets the answers through the
    handlers LabyMod's own parts use, cuts them down to what can be published, and only then writes them to a file.
-4. The recording, `labyclient-replay.jar`, `labymod_client.py` and `manifest.json` replace the single commit on
-   `snapshot`.
+4. The recording, `labyclient-replay.jar`, `labyclient-redirect.jar`, `labymod_client.py` and `manifest.json` replace the
+   single commit on `snapshot`.
 5. New and changed entries of LabyMod's public index go into `cosmetics.json` on main.
 
 If two runs in a row fail, the Alert job opens a "Recording is failing" issue, which lists the usual causes. The next

@@ -5,7 +5,7 @@
     { "minecraft": "1.21.8", "loader": "fabric", "client": "laby/1.21.8-fabric.json" }
   ],
   "mods": [
-    { "path": "target/labyclient-replay-recorder.jar", "match": "always" }
+    { "path": "recorder/target/labyclient-recorder.jar", "match": "always" }
   ],
   "files": [
     { "from": "laby/game-fabric", "to": "." }

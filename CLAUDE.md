@@ -11,8 +11,8 @@ are its `recording.py`: change them there.
   It runs in the game, so a raw recording never exists as a file: keep it that way.
 - **Why a mod records, not a proxy:** LabyConnect encrypts its connection itself, from within its own protocol.
 - **What was read from LabyMod** (`lib/labymod.mock.jar` and the `labylib` jars; verify again when it changes):
-  - LabyConnect is `play.laby.net:30336`, fixed in LabyMod's code. `HostRedirect`, a JDK resolver provider in the replay
-    jar, points that one name at loopback in the replayed games.
+  - LabyConnect is `play.laby.net:30336`, fixed in LabyMod's code. `HostRedirect`, a JDK resolver provider in
+    `labyclient-redirect.jar`, points that one name at loopback in the replayed games.
   - A frame is a varint length, `0x50`, the packet's namespace and id, then its fields. Encryption starts only when the
     server asks for it, which the replay doesn't.
   - An offline player has no Minecraft session (`premium()` is false), so LabyMod has nothing to prove: the replay's
@@ -20,5 +20,6 @@ are its `recording.py`: change them there.
     servers.
   - LabyMod then asks for `user_items` itself; the replay sends the recorded profile right after the sign-in.
 - **`labymod_client.py`** is the only copy: the patch's CI takes it from the snapshot.
-- **Code style:** Java 21 (it runs in LabyMod's own Java); match the surrounding code; sparse comments that explain why.
+- **Code style:** Java 8 in `recorder`, which runs in the game (`HostRedirect` implements a Java 18 API), and Java 25 in
+  `replay`; match the surrounding code; sparse comments that explain why.
   Conventional Commits.

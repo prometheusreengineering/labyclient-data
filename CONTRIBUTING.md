@@ -11,8 +11,9 @@ Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/
 ## Code Contributions
 
 `python scripts/fetch_labymod.py lib` downloads LabyMod to compile against, then `mvn -B package` (Java 25) builds and
-tests two jars: `labyclient-replay.jar` and `labyclient-replay-recorder.jar`, the recorder mod. `PublishedTest` cuts
-down a made-up session with everything a real one can leak, and `ReplayServerTest` plays one back.
+tests three modules. `recorder`, a mod, and `redirect` run inside the game: they target Java 8, and Java 18 for the API
+`redirect` implements. `replay` is only run by our CI and targets Java 25. `PublishedTest` cuts down a made-up session with
+everything a real one can leak, and `ReplayServerTest` plays one back.
 
 To record locally, sign Verity in once (`java -jar verity-cli.jar account login`), then run
 `VERITY_CLI=/path/to/verity-cli.jar scripts/record.sh`. Do that before changing the recorder: CI only records with the
@@ -28,8 +29,9 @@ account after a change is merged.
 
 ### Replaying
 
-`labyclient-replay serve` listens where LabyMod expects LabyConnect, on port 30336. The game needs the same jar first on
-its class path, which points `play.laby.net` at 127.0.0.1 and leaves every other name alone, and an offline player.
+`labyclient-replay serve` listens where LabyMod expects LabyConnect, on port 30336. The game needs
+`labyclient-redirect.jar` first on its class path, which points `play.laby.net` at 127.0.0.1 and leaves every other name
+alone, and an offline player.
 
 `--unanswered FILE` lists the packets that had no answer, and `--changes FILE` those that would have changed the
 account: worn cosmetics, options and the emote wheel, which the patch answers itself. The patch's CI fails when one
