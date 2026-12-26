@@ -258,9 +258,9 @@ def fetch(target, root, manifest, addons):
         classifier = library.get("natives", {}).get(os_name())
         if classifier:
             native = downloads["classifiers"][classifier.replace("${arch}", "64")]
-            target = os.path.join(root, "native-jars", *native["path"].split("/"))
-            jobs.append((native["url"], native["sha1"], target))
-            native_jars.append(target)
+            native_jar = os.path.join(root, "native-jars", *native["path"].split("/"))
+            jobs.append((native["url"], native["sha1"], native_jar))
+            native_jars.append(native_jar)
 
     jar = os.path.join(libraries, "net", "labymod", "LabyMod", "4-%s" % CHANNEL, "LabyMod-4-%s.jar" % CHANNEL)
     jobs.append(("%s/download/labymod4/%s/%s.jar" % (RELEASES, CHANNEL, commit), manifest["sha1"], jar))
