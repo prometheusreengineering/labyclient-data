@@ -3,7 +3,7 @@
 Want help contributing? Join the [Discord](https://discord.gg/BFDWmPfmXg)!
 
 This repository records the test account's LabyConnect session and serves it to the
-[LabyMod patch](https://github.com/prometheusreengineering/minecraft-labyclient)'s CI. Problems with the patch itself go
+[LabyMod patch](https://github.com/prometheusreengineering/labyclient)'s CI. Problems with the patch itself go
 to its repository.
 
 Please use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) in your pull request titles.

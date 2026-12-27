@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Recorder and replay of LabyConnect for the Prometheus LabyMod patch (`prometheusreengineering/minecraft-labyclient`).
+Recorder and replay of LabyConnect for the Prometheus LabyMod patch (`prometheusreengineering/labyclient`).
 Read `README.md` and `CONTRIBUTING.md` first. Every patch's data repository follows the same model
 ([.github](https://github.com/prometheusreengineering/.github)'s GUIDELINES.md, "Recorded sessions"); the shared steps
 are its `recording.py`: change them there.

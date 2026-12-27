@@ -1,10 +1,10 @@
-# minecraft-labyclient-data
+# labyclient-data
 
-Data for [Prometheus' LabyMod patch](https://github.com/prometheusreengineering/minecraft-labyclient), kept up to
+Data for [Prometheus' LabyMod patch](https://github.com/prometheusreengineering/labyclient), kept up to
 date by a job that runs several times a day.
 
-[![Record](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-labyclient-data/record.yml?branch=main&style=for-the-badge&label=Record)](https://github.com/prometheusreengineering/minecraft-labyclient-data/actions/workflows/record.yml)
-[![Build](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/minecraft-labyclient-data/build.yml?branch=main&style=for-the-badge&label=Build)](https://github.com/prometheusreengineering/minecraft-labyclient-data/actions/workflows/build.yml)
+[![Record](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/labyclient-data/record.yml?branch=main&style=for-the-badge&label=Record)](https://github.com/prometheusreengineering/labyclient-data/actions/workflows/record.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/prometheusreengineering/labyclient-data/build.yml?branch=main&style=for-the-badge&label=Build)](https://github.com/prometheusreengineering/labyclient-data/actions/workflows/build.yml)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
 
 - **[`cosmetics.json`](cosmetics.json)**: every cosmetic LabyMod's public index has ever listed, as LabyMod describes
