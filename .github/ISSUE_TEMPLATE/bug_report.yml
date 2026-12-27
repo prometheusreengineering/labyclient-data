@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for reporting! This repository only records the test session and replays it to the LabyMod patch's CI.
         Problems with the patch in your game go to
-        [minecraft-labyclient](https://github.com/prometheusreengineering/minecraft-labyclient/issues/new/choose). Never attach a
+        [labyclient](https://github.com/prometheusreengineering/labyclient/issues/new/choose). Never attach a
         raw `recording.jsonl`: it holds your account's session.
   - type: dropdown
     id: part
