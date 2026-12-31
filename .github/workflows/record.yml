@@ -10,7 +10,9 @@ name: Record
 
 on:
   schedule:
-    - cron: "11 */6 * * *"
+    # Each data repository has its own minute, 12 apart (labyclient 5, lunar 17, essential 29, dawn 41, polyplus 53):
+    # they share the account, and Mojang limits how often it can join.
+    - cron: "5 */6 * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -67,6 +69,8 @@ jobs:
         with:
           profile: verity-record.json
           report-dir: record-report
+          # The games' logs name the account, and anyone can download this repository's artifacts.
+          upload-report: "false"
       # In the game's own folder: the recorder writes it only once it has the player's items, and nothing personal is in it.
       - name: Collect the recording
         run: |
