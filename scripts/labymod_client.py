@@ -12,7 +12,8 @@ it here, and publishes it with the recording for the patch's CI.
 The targets share <dir>: libraries/ (LabyMod's jar, its libraries, Minecraft's and the clients), natives/<version>/,
 assets/ (Minecraft's assets but sounds and languages; LabyMod's own in assets/labymod), jre/<component>/ (Mojang's Java
 runtimes, as the launcher uses) and game-<loader>/, what goes into the game directory: the loader addon and what it
-depends on, and the libraries they ask for. The loader's mods folder is labymod-neo/<loader>/<version>/mods/ there.
+depends on, and the libraries they ask for. game-forge-<version>/ goes there too: the Forge files labyforge would
+download at start. The loader's mods folder is labymod-neo/<loader>/<version>/mods/ there.
 
 Everything comes from public, unauthenticated APIs the LabyMod launcher uses too (LabyMod's release storage, the
 flintmc.net addon store, Mojang's piston/launchermeta), checked against the sha1 each publishes. Only the standard
@@ -22,6 +23,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import stat
 import sys
 import time
@@ -46,7 +48,18 @@ CENTRAL = ("https://repo.maven.apache.org/maven2/", "https://repo1.maven.org/mav
 CENTRAL_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
 
 
+# Forge's Maven answers 404 at times, for minutes, for files it has.
+FORGE_MAVEN = "https://maven.minecraftforge.net/"
+FORGE_MIRROR = "https://maven.creeperhost.net/"
+
+
 def request(url):
+    if url.startswith(FORGE_MAVEN):
+        for maven in (FORGE_MAVEN, FORGE_MIRROR):
+            try:
+                return get(maven + url[len(FORGE_MAVEN):], 2)
+            except SystemExit as error:
+                print(error, file=sys.stderr)
     for prefix in CENTRAL:
         if url.startswith(prefix):
             try:
@@ -212,6 +225,44 @@ def java_runtime(component, root):
     return java
 
 
+def forge_files(addon_jar, version, forge):
+    """What labyforge downloads at start, with no retry, saved where it looks first: without these files the game starts
+    without Forge. Its classes name the Forge build of each Minecraft version; if they no longer do, it downloads them
+    itself."""
+    with zipfile.ZipFile(addon_jar) as archive:
+        def strings(name):
+            path = "net/labymod/addons/labyforge/core/%s.class" % name
+            data = archive.read(path) if path in archive.namelist() else b""
+            return [text.decode() for text in re.findall(rb"\x01\x00.([ -~]+)", data, re.DOTALL)]
+        modern, legacy = strings("modern/ModernForgeVersion"), strings("forge/LegacyForgeProvider")
+    universal = [url for url in legacy if url.startswith(FORGE_MAVEN) and "/forge/%s-" % version in url]
+    if universal:
+        save(universal[0], checksum(universal[0]), os.path.join(forge, "forge-%s-universal.jar" % version))
+        return
+    if version not in modern[:-1]:
+        print("labyforge doesn't name its Forge for Minecraft %s: the game downloads it" % version, file=sys.stderr)
+        return
+    build = "%s-%s" % (version, modern[modern.index(version) + 1])
+    libraries = os.path.join(forge, "internal", "libraries")
+    path = "net/minecraftforge/forge/{0}/forge-{0}-installer.jar".format(build)
+    installer = save(FORGE_MAVEN + path, checksum(FORGE_MAVEN + path), os.path.join(libraries, *path.split("/")))
+    jobs = {}
+    with zipfile.ZipFile(installer) as archive:
+        for profile in ("install_profile.json", "version.json"):
+            for library in json.loads(archive.read(profile))["libraries"]:
+                artifact = library["downloads"]["artifact"]
+                # Without a URL, the installer has it or makes it.
+                if artifact["url"] and "maven/" + artifact["path"] not in archive.namelist():
+                    jobs[artifact["path"]] = (artifact["url"], artifact["sha1"],
+                                              os.path.join(libraries, *artifact["path"].split("/")))
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(lambda job: save(*job), jobs.values()))
+
+
+def checksum(url):
+    return request(url + ".sha1").decode().split()[0]
+
+
 def fetch(target, root, manifest, addons):
     version, _, loader = target.rpartition("-")
     if loader not in LOADERS:
@@ -314,11 +365,13 @@ def fetch(target, root, manifest, addons):
                 path = "/".join(dependency["group"].split(".") + [dependency["name"], dependency["version"],
                                 "%s-%s.jar" % (dependency["name"], dependency["version"])])
                 url = dependency["repo"].rstrip("/") + "/" + path
-                maven.append((url, request(url + ".sha1").decode().split()[0],
-                              os.path.join(libraries_dir, *path.split("/"))))
+                maven.append((url, checksum(url), os.path.join(libraries_dir, *path.split("/"))))
     maven = list({job[2]: job for job in maven}.values())
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda job: save(*job), maven))
+    if loader == "forge":
+        forge_files(os.path.join(addon_dir, addon["namespace"] + ".jar"), version,
+                    os.path.join(root, "game-forge-" + version, "labymod-neo", "forge", version))
 
     # Old versions' natives (LWJGL 2, jinput) are extracted to -Djava.library.path; new ones load from the class path.
     java_natives = os.path.join(natives, "java")
