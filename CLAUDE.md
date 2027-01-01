@@ -21,7 +21,8 @@ are its `recording.py`: change them there.
   - LabyMod then asks for `user_items` itself; the replay sends the recorded profile right after the sign-in.
 - **`labymod_client.py`** is the only copy: the patch's CI takes it from the snapshot. It also fetches the Forge files
   labyforge would download at start (`forge_files`): Forge's Maven answers 404 at times, labyforge doesn't retry, and the
-  game then starts without Forge.
+  game then starts without Forge. On 1.8.9 and 1.12.2 it also makes the mappings LabyMod builds at start from two
+  downloads off the same server (`mappings`), without which the game closes.
 - **Code style:** Java 8 in `recorder`, which runs in the game (`HostRedirect` implements a Java 18 API), and Java 25 in
   `replay`; match the surrounding code; sparse comments that explain why.
   Conventional Commits.
