@@ -13,13 +13,14 @@ The targets share <dir>: libraries/ (LabyMod's jar, its libraries, Minecraft's a
 assets/ (Minecraft's assets but sounds and languages; LabyMod's own in assets/labymod), jre/<component>/ (Mojang's Java
 runtimes, as the launcher uses) and game-<loader>/, what goes into the game directory: the loader addon and what it
 depends on, and the libraries they ask for. game-forge-<version>/ goes there too: the Forge files labyforge would
-download at start. The loader's mods folder is labymod-neo/<loader>/<version>/mods/ there.
+download at start, and the mappings LabyMod makes from two of them on 1.8.9 and 1.12.2. The loader's mods folder is labymod-neo/<loader>/<version>/mods/ there.
 
 Everything comes from public, unauthenticated APIs the LabyMod launcher uses too (LabyMod's release storage, the
 flintmc.net addon store, Mojang's piston/launchermeta), checked against the sha1 each publishes. Only the standard
 library.
 """
 import hashlib
+import io
 import json
 import os
 import platform
@@ -259,6 +260,111 @@ def forge_files(addon_jar, version, forge):
         list(pool.map(lambda job: save(*job), jobs.values()))
 
 
+# The mappings LabyMod reads on the versions Mojang published none for: the zip with the Searge names and the one with
+# MCP's, each with its sha1 (LabyMod's McpConfig), and the file with the Searge names.
+MCP = "de/oceanlabs/mcp/"
+MAPPINGS = {
+    "1.8.9": ((MCP + "mcp/1.8.9/mcp-1.8.9-srg.zip", "7612cfa7e48787ce5aa989c6c513807d18b31a36"),
+              (MCP + "mcp_stable/22-1.8.9/mcp_stable-22-1.8.9.zip", "a0ac11737e5e8100f91c65b66da02b1fbbf08809"),
+              "joined.srg"),
+    "1.12.2": ((MCP + "mcp_config/1.12.2-20201025.185735/mcp_config-1.12.2-20201025.185735.zip",
+                "b5a744c9310b05c91e71f0648eb5e3d33410fb92"),
+               (MCP + "mcp_stable/39-1.12/mcp_stable-39-1.12.zip", "eead02d7aea31dcd0e2080cac702720a0b979a6e"),
+               "config/joined.tsrg"),
+}
+
+
+def mappings(labymod_jar, client_jar, version, folder):
+    """The mappings LabyMod would make at start from two downloads off Forge's server, which it tries twice and without
+    which it doesn't start: <version>-searge.tsrg2 and <version>-mcp.tsrg2, which it reads instead when they're there."""
+    if version not in MAPPINGS:
+        return
+    searge, mcp, joined = MAPPINGS[version]
+    with zipfile.ZipFile(labymod_jar) as archive:
+        path = "net/labymod/core/mapping/loader/mcp/McpConfig.class"
+        config = archive.read(path) if path in archive.namelist() else b""
+    if not all(sha1.encode() in config for _, sha1 in (searge, mcp)):
+        print("LabyMod's mappings for Minecraft %s changed: the game downloads them" % version, file=sys.stderr)
+        return
+    with zipfile.ZipFile(io.BytesIO(download(FORGE_MAVEN + searge[0], searge[1]))) as archive:
+        classes = searge_names(archive.read(joined).decode().splitlines())
+    lines = ["tsrg2 left right"]
+    with zipfile.ZipFile(client_jar) as archive:
+        for name in sorted(archive.namelist()):
+            mapped, fields, methods = classes.get(name[:-len(".class")], (None, None, None))
+            if not name.endswith(".class") or mapped is None:
+                continue
+            lines.append("%s %s" % (name[:-len(".class")], mapped))
+            lines += ["\t%s %s %s" % (field, descriptor, fields[field])
+                      for field, descriptor in class_fields(archive.read(name)) if field in fields]
+            lines += ["\t%s %s %s" % method for method in methods]
+    names = {}
+    with zipfile.ZipFile(io.BytesIO(download(FORGE_MAVEN + mcp[0], mcp[1]))) as archive:
+        for table in ("methods.csv", "fields.csv"):
+            for row in archive.read(table).decode().split("\n")[1:]:
+                cells = row.split(",")
+                if len(cells) > 1:
+                    names[cells[0]] = cells[1]
+    text = "\n".join(lines) + "\n"
+    os.makedirs(folder, exist_ok=True)
+    for kind, content in (("searge", text),
+                          ("mcp", re.sub(r"\b(?:func|field)_\w+", lambda name: names.get(name[0], name[0]), text))):
+        with open(os.path.join(folder, "%s-%s.tsrg2" % (version, kind)), "w", encoding="utf-8", newline="\n") as out:
+            out.write(content)
+
+
+def searge_names(lines):
+    """Each obfuscated class's Searge name, {field: name} and [(method, descriptor, name)], from either of MCP's formats."""
+    classes = {}
+    current = None
+    for line in lines:
+        words = line.split()
+        if line.startswith("CL:"):
+            classes[words[1]] = (words[2], {}, [])
+        elif line.startswith("FD:"):
+            owner, _, field = words[1].rpartition("/")
+            classes[owner][1][field] = words[2].rpartition("/")[2]
+        elif line.startswith("MD:"):
+            owner, _, method = words[1].rpartition("/")
+            classes[owner][2].append((method, words[2], words[3].rpartition("/")[2]))
+        elif line.startswith("PK:") or not words:
+            continue
+        elif not line.startswith("\t"):
+            current = classes[words[0]] = (words[1], {}, [])
+        elif len(words) == 2:
+            current[1][words[0]] = words[1]
+        else:
+            current[2].append(tuple(words))
+    return classes
+
+
+def class_fields(data):
+    """The (name, descriptor) of each field a class file declares."""
+    def short(at):
+        return int.from_bytes(data[at:at + 2], "big")
+    strings = {}
+    at, index, count = 10, 1, short(8)
+    while index < count:
+        tag = data[at]
+        if tag == 1:
+            strings[index] = data[at + 3:at + 3 + short(at + 1)].decode("utf-8", "replace")
+            at += 3 + short(at + 1)
+        else:
+            at += {5: 9, 6: 9, 7: 3, 8: 3, 15: 4, 16: 3}.get(tag, 5)
+        index += 2 if tag in (5, 6) else 1  # longs and doubles take two
+    at += 6  # access, this, super
+    at += 2 + 2 * short(at)
+    fields = []
+    at, count = at + 2, short(at)
+    for _ in range(count):
+        fields.append((strings[short(at + 2)], strings[short(at + 4)]))
+        attributes = short(at + 6)
+        at += 8
+        for _ in range(attributes):
+            at += 6 + int.from_bytes(data[at + 2:at + 6], "big")
+    return fields
+
+
 def checksum(url):
     return request(url + ".sha1").decode().split()[0]
 
@@ -372,6 +478,7 @@ def fetch(target, root, manifest, addons):
     if loader == "forge":
         forge_files(os.path.join(addon_dir, addon["namespace"] + ".jar"), version,
                     os.path.join(root, "game-forge-" + version, "labymod-neo", "forge", version))
+        mappings(jar, client_jar, version, os.path.join(root, "game-forge-" + version, "labymod-neo", "mappings"))
 
     # Old versions' natives (LWJGL 2, jinput) are extracted to -Djava.library.path; new ones load from the class path.
     java_natives = os.path.join(natives, "java")
