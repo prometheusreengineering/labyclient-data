@@ -8,6 +8,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -69,6 +70,8 @@ final class ReplayServer implements Closeable {
     }
 
     private void serve(Socket game) {
+        int port = game.getPort(); // tells the games' connections apart
+        log(port, "connected");
         try (game) {
             DataInputStream in = new DataInputStream(new BufferedInputStream(game.getInputStream()));
             OutputStream out = game.getOutputStream();
@@ -78,12 +81,12 @@ final class ReplayServer implements Closeable {
                 if (id.equals("laby:keepalive_request")) {
                     Frames.write(out, Frames.echo("laby:keepalive_response", frame));
                 } else if (CHANGES.contains(id)) {
-                    System.out.println("change: " + id);
+                    log(port, "change: " + id);
                     changes.accept(id);
                 } else if (ANSWERS.containsKey(id)) {
                     boolean options = id.equals("laby:client_options"); // sent again when the player's status changes
                     if (!(options && signedIn)) {
-                        System.out.println(id);
+                        log(port, id);
                         answer(id, out);
                     }
                     signedIn |= options;
@@ -91,9 +94,14 @@ final class ReplayServer implements Closeable {
                     note(id);
                 }
             }
-        } catch (IOException e) {
-            System.out.println("connection lost: " + e.getMessage()); // the game was stopped
+            log(port, "the game hung up");
+        } catch (IOException | RuntimeException e) {
+            log(port, "connection lost: " + e); // the game was stopped, or sent what the replay can't read
         }
+    }
+
+    private static void log(int port, String what) {
+        System.out.println(Instant.now() + " [" + port + "] " + what);
     }
 
     private void answer(String id, OutputStream out) throws IOException {
